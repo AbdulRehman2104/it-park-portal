@@ -1,0 +1,20 @@
+{
+  "name": "it-park-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One website for the Saylani IT parks: a homepage and every 3D tour under a single address",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs && node check.mjs",
+    "check": "node check.mjs",
+    "preview": "node serve.mjs",
+    "visuals": "node tools/visuals.mjs"
+  },
+  "devDependencies": {
+    "mp4-muxer": "^5.2.2",
+    "puppeteer-core": "^24.0.0"
+  }
+}

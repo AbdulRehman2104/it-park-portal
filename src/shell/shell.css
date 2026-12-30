@@ -1,0 +1,65 @@
+/* The portal's layer over a tour: loading screen and the way back. Every name starts with "ps-", so nothing of the tour is touched. */
+html { background: #050f22; }
+.ps-load, .ps-load *, .ps-nav, .ps-nav * { box-sizing: border-box; }
+.ps-load { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; overflow: hidden; background: #050f22; color: #f2f5f8; font: 500 17px/1.5 PS, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; transition: opacity .7s ease, visibility 0s .7s; }
+.ps-load.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.ps-load svg, .ps-nav svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ps-stage { position: absolute; inset: 0; view-transition-name: park-stage; }
+.ps-stage img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ps-near 14s cubic-bezier(.2, .5, .3, 1) both; }
+.ps-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #050f22 2%, rgba(5, 15, 34, .72) 26%, rgba(5, 15, 34, .15) 60%, rgba(5, 15, 34, .25)); }
+.ps-load.gone .ps-stage img { animation-play-state: paused; }
+@keyframes ps-near { to { transform: scale(1.1); } }
+.ps-text { position: relative; width: 100%; padding: 0 clamp(18px, 4.4vw, 80px) calc(clamp(24px, 5vh, 56px) + env(safe-area-inset-bottom, 0px)); text-shadow: 0 1px 14px rgba(5, 15, 34, .6); }
+.ps-label { font-size: clamp(17px, 1.5vw, 22px); color: #dbe6f7; }
+.ps-name { margin-top: 6px; text-wrap: balance; font: 800 clamp(42px, 7vw, 116px)/.98 PD, PS, system-ui, sans-serif; letter-spacing: -.035em; }
+.ps-run { margin-top: clamp(24px, 5vh, 52px); }
+.ps-line { height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.ps-line i { display: block; height: 100%; border-radius: 3px; background: #7db2ff; transform: scaleX(0); transform-origin: left; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.ps-state { display: flex; justify-content: space-between; gap: 20px; margin-top: 14px; color: #d3e0f5; }
+.ps-state b { color: #f2f5f8; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ps-fail { margin-top: 24px; }
+.ps-fail[hidden], .ps-run[hidden] { display: none; }
+.ps-fail p { margin: 0 0 18px; max-width: 36em; font-size: 18px; }
+.ps-fail button, .ps-fail a { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; margin: 0 10px 10px 0; padding: 0 22px; border: 1px solid rgba(255, 255, 255, .26); border-radius: 17px; background: rgba(9, 34, 82, .7); color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.ps-fail button { background: #1c6be0; }
+.ps-load a:focus-visible, .ps-load button:focus-visible, .ps-nav a:focus-visible, .ps-nav button:focus-visible { outline: 3px solid #7db2ff; outline-offset: 2px; }
+
+/* ---------- the way back: one more piece of the tour's own glass, next to its buttons at the top right ---------- */
+.ps-nav { position: relative; flex: none; margin-left: auto; font-family: var(--font); pointer-events: auto; }
+.ps-nav + .topbar-actions { margin-left: 0; }
+.ps-links { display: flex; align-items: center; gap: .25rem; padding: .25rem; border: 1px solid var(--glass-line); border-radius: 1.125rem; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+.ps-link { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3.25rem; padding: 0 1rem; border-radius: .9375rem; color: #f2f5f8; font-size: 1.0625rem; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; transition: background .2s; }
+.ps-num { min-width: 3.25rem; padding: 0 .75rem; font-family: var(--display); font-weight: 700; font-size: 1.1875rem; }
+.ps-link:hover { background: rgba(255, 255, 255, .14); }
+.ps-link[aria-current] { background: rgba(255, 255, 255, .2); }
+.ps-toggle { display: none; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; border: 1px solid var(--glass-line); border-radius: 1rem; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); color: #f2f5f8; cursor: pointer; }
+.k-lite .ps-links, .k-lite .ps-toggle { background: rgba(10, 32, 74, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.k-home .ps-link { height: 2.75rem; }
+.k-home .ps-num { min-width: 2.75rem; }
+/* not enough room for all of it: one button that opens the rest */
+@media (max-width: 1100px), (orientation: portrait) {
+  .ps-toggle { display: grid; }
+  .ps-links { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; display: none; background: rgba(10, 32, 74, .96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ps-nav.open .ps-links { display: flex; }
+  .k-home .ps-link { height: 3.25rem; }
+  .k-home .ps-toggle { width: 3rem; height: 3rem; }
+  .k-home-top { position: relative; z-index: 5; }
+}
+/* phones show the time themselves: next to a day/night switch there is no room for the tour's clock */
+@media (max-width: 480px) {
+  .ps-nav ~ .k-daynight ~ .k-clock { display: none; }
+}
+@media (max-width: 370px) {
+  .ps-toggle { width: 2.75rem; height: 3rem; }
+  .topbar:has(> .ps-nav) { gap: .375rem; }
+  .k-home-top:has(.ps-nav), .k-home-top:has(.ps-nav) .k-top-right { gap: .625rem; }
+  .ps-nav ~ .k-clock { white-space: nowrap; }
+}
+@view-transition { navigation: auto; }
+::view-transition-group(park-stage) { animation-duration: .65s; animation-timing-function: cubic-bezier(.2, .7, .1, 1); }
+::view-transition-old(park-stage), ::view-transition-new(park-stage) { width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .ps-stage img { animation: none; }
+  .ps-load, .ps-line i { transition-duration: .01s; }
+}

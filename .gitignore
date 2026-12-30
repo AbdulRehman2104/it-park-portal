@@ -1,0 +1,7 @@
+# The finished website: made with  npm run build
+/dist/
+# Tour repositories fetched by the automatic deployment
+/_sources/
+node_modules/
+# Local tool settings
+/.claude/

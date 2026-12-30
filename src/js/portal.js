@@ -1,0 +1,170 @@
+/* Homepage of the IT Park portal. No live 3D runs here: the buildings are pictures and short films made from the real models,
+ * and a tour starts to load only when somebody goes for it. */
+(function () {
+  'use strict';
+  var $ = function (s, el) { return (el || document).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var net = navigator.connection || {}, thrifty = !!net.saveData || /(^|-)2g$/.test(net.effectiveType || '');      // few megabytes, please
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+  /* ---------- bar and menu ---------- */
+  var bar = $('#bar'), menu = $('#menu'), menuBtn = $('#menuBtn');
+  function onScroll() { bar.classList.toggle('solid', scrollY > innerHeight * .55); }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  function setMenu(open) {
+    menu.hidden = !open; bar.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open);
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (open) $('a', menu).focus({ preventScroll: true });
+  }
+  menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+  matchMedia('(min-width: 761px)').addEventListener('change', function (e) { if (e.matches && !menu.hidden) setMenu(false); });
+
+  /* ---------- hero: the two buildings take turns ---------- */
+  (function () {
+    var scenes = $$('.hero-scene'), tabs = $$('#scenes button:not(.scenes-stop)'), stop = $('#heroStop');
+    var TURN = 11000, now = 0, gone = 0, last = 0, seen = true, paused = calm;
+    var film = !calm && !thrifty && matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;             // phones keep the pictures
+    function video(i) {
+      var s = scenes[i];
+      if (!film || s.film) return s.film;
+      var v = s.film = document.createElement('video');
+      v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.tabIndex = -1;
+      v.addEventListener('playing', function () { v.classList.add('ready'); });
+      v.addEventListener('error', function () { v.remove(); });                                                   // the picture behind it stays
+      v.src = s.dataset.video; s.appendChild(v);
+      return v;
+    }
+    function run() {
+      scenes.forEach(function (s, i) {
+        var v = i === now ? video(i) : s.film;
+        if (!v) return;
+        if (i === now && seen && !paused && !document.hidden) { var p = v.play(); if (p) p.catch(function () {}); }
+        else if (i !== now) setTimeout(function () { if (i !== now) v.pause(); }, 1800);
+        else v.pause();
+      });
+    }
+    function show(i) {
+      now = i; gone = 0;
+      scenes.forEach(function (s, n) { s.classList.toggle('on', n === i); });
+      tabs.forEach(function (t, n) { t.setAttribute('aria-pressed', n === i); $('i', t).style.transform = ''; });
+      if (scenes[i].film) try { scenes[i].film.currentTime = 0; } catch (e) { /* not loaded yet */ }
+      run();
+    }
+    function tick(t) {
+      requestAnimationFrame(tick);
+      var dt = Math.min(100, t - last); last = t;
+      if (paused || !seen || document.hidden) return;
+      gone += dt;
+      $('i', tabs[now]).style.transform = 'scaleX(' + Math.min(1, gone / TURN) + ')';
+      if (gone > TURN * .55) video((now + 1) % scenes.length);                                                       // the next film is fetched while this one plays
+      if (gone >= TURN) show((now + 1) % scenes.length);
+    }
+    function setPaused(p) { paused = p; stop.setAttribute('aria-pressed', p); stop.setAttribute('aria-label', p ? 'Play the background' : 'Pause the background'); run(); }
+    tabs.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
+    stop.addEventListener('click', function () { setPaused(!paused); });
+    new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(); }, { threshold: .05 }).observe($('#hero'));
+    document.addEventListener('visibilitychange', run);
+    function begin() { setPaused(paused); requestAnimationFrame(function (t) { last = t; tick(t); }); }
+    if (document.readyState === 'complete') begin(); else addEventListener('load', begin);                              // the page first, then the film
+  })();
+
+  /* ---------- cards: moving across a card turns the building ---------- */
+  $$('.card').forEach(function (card) {
+    var N = +card.dataset.frames, mid = (N - 1) / 2, frames = [], ready = false, canvas = $('canvas', card), g = canvas.getContext('2d');
+    var pos = mid, goal = mid, moving = false, drawn = -1, mouse = false;
+    if (calm || thrifty) return;
+    function fetchFrames() {
+      var left = N, order = Array.from({ length: N }, function (_, i) { return i; }).sort(function (a, b) { return Math.abs(a - mid) - Math.abs(b - mid); });
+      function next() {
+        var i = order.shift();
+        if (i == null) return;
+        var im = new Image();
+        im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () { frames[i] = im; if (!--left) begin(); next(); }); };
+        im.onerror = next;                                                                                      // one missing: the building simply stays still
+        im.src = card.dataset.turn + (i < 10 ? '0' : '') + i + '.webp';
+      }
+      next(); next(); next(); next();
+    }
+    function begin() {
+      ready = true; canvas.width = frames[0].naturalWidth; canvas.height = frames[0].naturalHeight;
+      draw(); canvas.classList.add('ready'); card.classList.add('turns'); go();
+    }
+    function draw() {
+      var at = Math.round(pos * 8) / 8, a = Math.floor(at), part = at - a;
+      if (at === drawn) return;
+      drawn = at; g.globalAlpha = 1; g.drawImage(frames[a], 0, 0);
+      if (part && frames[a + 1]) { g.globalAlpha = part; g.drawImage(frames[a + 1], 0, 0); }                          // between two pictures: a little of both
+    }
+    function step() {
+      pos += (goal - pos) * .09;
+      if (Math.abs(goal - pos) < .02) { pos = goal; moving = false; }
+      draw();
+      if (moving) requestAnimationFrame(step);
+    }
+    function go() { if (ready && !moving && pos !== goal) { moving = true; requestAnimationFrame(step); } }
+
+    card.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var r = card.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp((e.clientY - r.top) / r.height, 0, 1);
+      mouse = true; goal = (1 - x) * (N - 1); go();
+      card.style.setProperty('--ry', ((x - .5) * 3.2).toFixed(2) + 'deg'); card.style.setProperty('--rx', ((.5 - y) * 2.2).toFixed(2) + 'deg');
+    });
+    card.addEventListener('pointerleave', function () { mouse = false; goal = mid; go(); card.style.removeProperty('--ry'); card.style.removeProperty('--rx'); });
+    // No mouse: the building turns a little while the page is scrolled past it
+    if (!matchMedia('(hover: hover)').matches) addEventListener('scroll', function () {
+      if (!ready || mouse) return;
+      var r = card.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      goal = clamp((r.top + r.height * .4) / innerHeight, 0, 1) * (N - 1); go();
+    }, { passive: true });
+
+    new IntersectionObserver(function (e, o) {
+      if (!e[0].isIntersecting) return;
+      o.disconnect();
+      (window.requestIdleCallback || setTimeout)(fetchFrames, { timeout: 1500 });
+    }, { rootMargin: '250px' }).observe(card);
+  });
+
+  /* ---------- a tour is fetched ahead only when somebody is about to open it: its page and program, no photos ---------- */
+  var asked = {};
+  function ahead(slug) {
+    var card = $('.card[data-park="' + slug + '"]');
+    if (asked[slug] || thrifty || !card) return;
+    asked[slug] = true;
+    [slug + '/'].concat(card.dataset.ahead.split(' ')).forEach(function (href) {
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.href = href; if (href.slice(-1) === '/') l.as = 'document';
+      document.head.appendChild(l);
+    });
+  }
+  $$('[data-park]').forEach(function (el) {
+    ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { el.addEventListener(ev, function () { ahead(el.dataset.park); }, { passive: true }); });
+  });
+
+  /* ---------- the picture that was clicked grows into the loading screen ---------- */
+  var chosen = null;
+  function forget() { if (chosen) chosen.style.viewTransitionName = ''; chosen = null; }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    forget();
+    chosen = (a.closest('.card') && $('.card-media', a.closest('.card'))) || $('.room-pic', a);
+  });
+  addEventListener('pageswap', function (e) { if (e.viewTransition && chosen) chosen.style.viewTransitionName = 'park-stage'; });
+  addEventListener('pageshow', function (e) { if (e.persisted) forget(); });
+
+  /* ---------- things come in once ---------- */
+  if (!calm && 'IntersectionObserver' in window) {
+    var wait = $$('.head > *, .card, .room-grid li'), look = new IntersectionObserver(function (es) {
+      es.filter(function (e) { return e.isIntersecting; }).forEach(function (e, n) {
+        var el = e.target; look.unobserve(el);
+        el.style.setProperty('--late', Math.min(n, 4) * .09 + 's'); el.classList.add('in');
+        setTimeout(function () { el.classList.remove('in-wait', 'in'); el.style.removeProperty('--late'); }, 1700);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    wait.forEach(function (el) { if (el.getBoundingClientRect().top > innerHeight * .9) { el.classList.add('in-wait'); look.observe(el); } });
+  }
+})();
