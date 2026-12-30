@@ -9,7 +9,13 @@ The portal lives at **https://tour.hubitstudio.com** (repository `AbdulRehman210
 **Updating:**
 
 - **The portal itself:** push to `main` of this repository. The site updates by itself.
-- **One of the tours:** push the tour to its own repository first. Then here: **Actions > Deploy portal > Run workflow**.
+- **One of the tours:** push the tour to its own repository. GitHub looks every 15 minutes whether a tour has a new version and then updates the portal by itself (`.github/workflows/check-tours.yml`). GitHub may start this a while later when it is busy.
+- **At once instead of waiting:** **Actions > Deploy portal > Run workflow**.
+- **If a building looks different now:** the pictures and films on the homepage are made here. Run `npm run visuals it-park-01` (or `it-park-02`), then push.
+
+A version that does not pass the checks does not go online; the last good one stays. After three failed tries the automatic check leaves that version alone.
+
+After 60 days without any change in this repository GitHub pauses the automatic check. **Run workflow** (see above) updates the portal and switches the check on again.
 
 **The address:** the DNS record `tour` (CNAME to `abdulrehman2104.github.io`) has existed since the Ibn-e-Adam tour went online and stays as it is. In GitHub the name belongs to one repository only: this one, under **Settings > Pages > Custom domain**. No other repository may contain a `CNAME` file with this name.
 

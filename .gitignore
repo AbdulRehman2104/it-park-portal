@@ -5,3 +5,5 @@
 node_modules/
 # Local tool settings
 /.claude/
+# Test workspace
+/_lab/

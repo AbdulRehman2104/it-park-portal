@@ -1,0 +1,26 @@
+# Every 15 minutes: does one of the tours have a newer version than the website? Then the portal is deployed again.
+# A file of its own, because GitHub switches off scheduled workflows after 60 days without activity in the repository.
+# "Deploy portal" must never be switched off with it. Every deployment switches this check on again.
+name: Check tours
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: check-tours
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node tools/check-tours.mjs --deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PARKS_TOKEN: ${{ secrets.PARKS_TOKEN }}

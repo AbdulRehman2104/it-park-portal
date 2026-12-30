@@ -1,12 +1,19 @@
 # Puts the whole portal online with GitHub Pages: homepage and both tours under one address.
-# Runs after every push to main. After a change in one of the tours: Actions > Deploy portal > Run workflow.
+# Runs after every push to main, and when check-tours.yml finds a new version of a tour. By hand: Actions > Deploy portal > Run workflow.
 name: Deploy portal
+run-name: "${{ inputs.tours && format('New tour version: {0}', inputs.tours) || '' }}"
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tours:
+        description: Filled in by the automatic check. Leave it empty.
+        required: false
+        type: string
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 concurrency:
@@ -37,3 +44,12 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Switch the automatic check on again, if GitHub paused it
+        continue-on-error: true
+        run: |
+          state=$(gh workflow list --all --json path,state --jq '.[] | select(.path | endswith("check-tours.yml")).state')
+          echo "Check tours: $state"
+          if [ "$state" = disabled_inactivity ]; then gh workflow enable check-tours.yml; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

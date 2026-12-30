@@ -42,7 +42,7 @@ src/ (homepage, layer) ───┘                     ├── it-park-01/   
 ## Changing something
 
 - **Texts, names, rooms on the homepage, address:** `parks.config.mjs`. Numbers such as "56 places" are read from the tours.
-- **A tour:** change it in its own project as always, run its `node build-web.mjs`, then `npm run build` here.
+- **A tour:** change it in its own project as always, run its `node build-web.mjs` and push it. The website takes the new version over by itself, usually within half an hour ([DEPLOY.md](DEPLOY.md)). For the local preview: `npm run build` here.
 - **A building in a tour looks different now:** also run `npm run visuals` before the build.
 - **Design of the homepage:** `src/css/portal.css`, `src/js/portal.js`, `src/pages.mjs`.
 

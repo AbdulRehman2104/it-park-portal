@@ -49,12 +49,10 @@ function facts(park, from) {
   const w = {};
   new Function('window', text(join(from, 'js/tour-data.js')))(w);
   const floors = w.TOUR_DATA.parks.filter(f => f.scenes.length), scenes = new Map(floors.flatMap(f => f.scenes.map(s => [s.id, { ...s, floor: f.name }])));
-  for (const r of park.rooms) {
-    const s = scenes.get(r.room);
-    if (!s) throw new Error(`${park.name}: there is no place "${r.room}" in the tour (rooms in parks.config.mjs)`);
-    Object.assign(r, { title: s.title, floor: s.floor });
-  }
-  return { ids: [...scenes.keys()], places: scenes.size, floors: floors.map(f => ({ name: f.name, sub: f.subtitle || '', mark: f.lift || '' })) };
+  // A room that is no longer in the tour is left out of the homepage: an update of a tour must not stop because of it
+  const rooms = park.rooms.filter(r => scenes.has(r.room) || console.log(`::warning::${park.name}: there is no place "${r.room}" in the tour any more, left out of the homepage (rooms in parks.config.mjs)`));
+  for (const r of rooms) Object.assign(r, { title: scenes.get(r.room).title, floor: scenes.get(r.room).floor });
+  return { rooms, ids: [...scenes.keys()], places: scenes.size, floors: floors.map(f => ({ name: f.name, sub: f.subtitle || '', mark: f.lift || '' })) };
 }
 
 /* ---------- the tour's page, with the portal around it ---------- */
@@ -92,6 +90,9 @@ export async function build() {
   writeFileSync(dist('index.html'), home(config, parks, v, ahead));
   writeFileSync(dist('404.html'), notFound(config, parks));
   writeFileSync(dist('.nojekyll'), '');
+  // Which version of each tour this is (only in the automatic deployment, where the tours come from GitHub)
+  const versions = process.env.PARK_SOURCES && resolve(root, process.env.PARK_SOURCES, 'versions.json');
+  if (versions && existsSync(versions)) writeFileSync(dist('versions.json'), text(versions)); else rmSync(dist('versions.json'), { force: true });
   // Browser cache rules for Cloudflare Pages and Netlify (GitHub Pages sets its own)
   writeFileSync(dist('_headers'), ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin', '/assets/*', '  Cache-Control: public, max-age=604800',
     ...parks.flatMap(p => ['hd', 'photos', 'thumbs', 'phone'].flatMap(d => [`/${p.slug}/${d}/*`, '  Cache-Control: public, max-age=2592000']))].join('\n') + '\n');
