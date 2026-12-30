@@ -1,0 +1,39 @@
+# Puts the whole portal online with GitHub Pages: homepage and both tours under one address.
+# Runs after every push to main. After a change in one of the tours: Actions > Deploy portal > Run workflow.
+name: Deploy portal
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Fetch both tours
+        run: node tools/fetch-parks.mjs
+        env:
+          PARKS_TOKEN: ${{ secrets.PARKS_TOKEN }}
+      - name: Build and check
+        run: npm run build
+        env:
+          PARK_SOURCES: _sources
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
