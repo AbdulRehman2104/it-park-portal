@@ -18,7 +18,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url))), img = p => join(r
 // Park 03 is made from a given picture (tools/picture.mjs), which can turn only a little around the place it was taken from.
 const SHOTS = {
   'it-park-01': { yaw: 16, hero: { x: .7, y: .47, w: .5, h: .8 }, tall: { x: .5, y: .36, w: .86, h: .5 }, card: { size: [860, 1080], out: [740, 929], yaw: 16, stage: { x: .5, y: .325, w: .8, h: .52 } } },
-  'it-park-02': { yaw: 14, hero: { x: .6, y: .4, w: .7, h: .62 }, tall: { x: .5, y: .36, w: 1.04, h: .4 }, card: { size: [1080, 1080], out: [930, 930], yaw: 10, stage: { x: .5, y: .4, w: .96, h: .6 } } },
+  'it-park-02': { yaw: 14, hero: { x: .57, y: .37, w: .82, h: .62 }, tall: { x: .5, y: .35, w: .78, h: .4 }, card: { size: [1080, 1080], out: [930, 930], yaw: 10, stage: { x: .5, y: .38, w: .97, h: .6 } } },
   'it-park-03': { yaw: 31, swing: 11, lift: 0, step: .65, hero: { x: .72, y: .44, w: .5, h: .72 }, tall: { x: .497, y: .37, w: .755, h: .44 }, card: { size: [1840, 920], out: [1600, 800], yaw: 31, stage: { x: .71, y: .46, w: .46, h: .78 } } },
 };
 for (const s of Object.values(SHOTS)) { s.swing ??= 20; s.lift ??= 3; s.step ??= 2; }
@@ -75,7 +75,7 @@ const save = (file, b64) => writeFileSync(img(file), Buffer.from(b64, 'base64'))
 async function wide(slug, s) {                              // the hero: one picture and a film of 11 seconds that ends where it began
   const page = await studio(slug, [1920, 1080]);
   save(`${slug}-hero.webp`, await page.evaluate((y, st) => snap(y, st, [1920, 1080], 'image/webp', .8), s.yaw - s.swing / 2, s.hero));
-  if (slug === 'it-park-02') save('share.jpg', await page.evaluate((y, st) => snap(y, st, [1200, 630], 'image/jpeg', .84, [300, 0, 1620, 850]), s.yaw - s.swing / 2, s.hero));
+  if (slug === 'it-park-02') save('share.jpg', await page.evaluate((y, st) => snap(y, st, [1200, 630], 'image/jpeg', .84, [272, 0, 1620, 850]), s.yaw - s.swing / 2, s.hero));
   save(`${slug}-hero.mp4`, await page.evaluate(async (from, swing, lift, stage) => {
     const { Muxer, ArrayBufferTarget } = await import('/muxer.mjs'), N = 264, fps = 24, c = document.getElementById('c');
     const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: 1920, height: 1080, frameRate: fps }, fastStart: 'in-memory' });
