@@ -1,5 +1,5 @@
 // Makes the homepage's pictures and films of the buildings again, from the real 3D models of the tours.
-// Needed only when a building changed in its tour.   Usage:  npm run visuals            (both parks)
+// Needed only when a building changed in its tour.   Usage:  npm run visuals            (all parks)
 //                                                            npm run visuals it-park-02 (one of them)
 // Uses the Chrome that is installed on this computer. The tour projects are only read.
 import http from 'node:http';
@@ -15,6 +15,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url))), img = p => join(r
 const SHOTS = {
   'it-park-01': { yaw: 16, hero: { x: .7, y: .47, w: .5, h: .8 }, tall: { x: .5, y: .36, w: .86, h: .5 }, card: { size: [860, 1080], out: [740, 929], yaw: 16, stage: { x: .5, y: .325, w: .8, h: .52 } } },
   'it-park-02': { yaw: 14, hero: { x: .6, y: .4, w: .7, h: .62 }, tall: { x: .5, y: .36, w: 1.04, h: .4 }, card: { size: [1080, 1080], out: [930, 930], yaw: 10, stage: { x: .5, y: .4, w: .96, h: .6 } } },
+  'it-park-03': { yaw: 16, hero: { x: .68, y: .46, w: .56, h: .72 }, tall: { x: .5, y: .36, w: .9, h: .44 }, card: { size: [1840, 920], out: [1600, 800], yaw: 14, stage: { x: .7, y: .45, w: .44, h: .72 } } },
 };
 const only = process.argv.slice(2), parks = config.parks.filter(p => SHOTS[p.slug] && (!only.length || only.includes(p.slug)));
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && existsSync(p));

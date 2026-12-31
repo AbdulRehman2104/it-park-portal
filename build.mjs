@@ -1,4 +1,4 @@
-// Makes the whole website in dist/: the homepage and both tours under one address.   Usage:  node build.mjs
+// Makes the whole website in dist/: the homepage and all tours under one address.   Usage:  node build.mjs
 //
 // The tours are copied exactly as they are. Only their index.html gets something added: the loading screen,
 // the way back to the portal and the error messages (src/shell/). The tour projects themselves are never changed.

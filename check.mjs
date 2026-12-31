@@ -1,5 +1,5 @@
 // Checks the finished website in dist/ before it goes online.   Usage:  node check.mjs
-//  - every file of both tours is there and exactly the same as in the tour project
+//  - every file of all tours is there and exactly the same as in the tour project
 //  - every file the pages ask for exists, every place of the tours has its photos
 //  - the site fits the limits of GitHub Pages and Cloudflare Pages
 import { readFileSync, existsSync, statSync } from 'node:fs';

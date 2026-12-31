@@ -1,4 +1,4 @@
-# Puts the whole portal online with GitHub Pages: homepage and both tours under one address.
+# Puts the whole portal online with GitHub Pages: homepage and all tours under one address.
 # Runs after every push to main, and when check-tours.yml finds a new version of a tour. By hand: Actions > Deploy portal > Run workflow.
 name: Deploy portal
 run-name: "${{ inputs.tours && format('New tour version: {0}', inputs.tours) || '' }}"
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Fetch both tours
+      - name: Fetch the tours
         run: node tools/fetch-parks.mjs
         env:
           PARKS_TOKEN: ${{ secrets.PARKS_TOKEN }}

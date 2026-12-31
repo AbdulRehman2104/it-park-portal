@@ -1,17 +1,17 @@
 # Going online
 
-The finished website is the folder `dist/`: about 380 MB in 4,700 files, no server program, no database. It runs on any web host. One address is enough for everything.
+The finished website is the folder `dist/`: about 550 MB in 6,800 files, no server program, no database. It runs on any web host. One address is enough for everything.
 
 ## How it is set up: GitHub Pages, automatic
 
-The portal lives at **https://tour.hubitstudio.com** (repository `AbdulRehman2104/it-park-portal`). GitHub fetches the published version of both tours, builds the portal, checks it and puts it online (`.github/workflows/deploy.yml`).
+The portal lives at **https://tour.hubitstudio.com** (repository `AbdulRehman2104/it-park-portal`). GitHub fetches the published version of all tours, builds the portal, checks it and puts it online (`.github/workflows/deploy.yml`).
 
 **Updating:**
 
 - **The portal itself:** push to `main` of this repository. The site updates by itself.
 - **One of the tours:** push the tour to its own repository. GitHub looks every 15 minutes whether a tour has a new version and then updates the portal by itself (`.github/workflows/check-tours.yml`). GitHub may start this a while later when it is busy.
 - **At once instead of waiting:** **Actions > Deploy portal > Run workflow**.
-- **If a building looks different now:** the pictures and films on the homepage are made here. Run `npm run visuals it-park-01` (or `it-park-02`), then push.
+- **If a building looks different now:** the pictures and films on the homepage are made here. Run `npm run visuals it-park-01` (or `it-park-02`, `it-park-03`), then push.
 
 A version that does not pass the checks does not go online; the last good one stays. After three failed tries the automatic check leaves that version alone.
 
@@ -60,6 +60,6 @@ ErrorDocument 404 /404.html
 
 ## Check after going online
 
-1. `/`, `/it-park-01` and `/it-park-02` open, also when typed in without the last `/`.
+1. `/`, `/it-park-01`, `/it-park-02` and `/it-park-03` open, also when typed in without the last `/`.
 2. In each tour: open a floor, follow an arrow, press **Main Portal**.
 3. The same once on a real phone.

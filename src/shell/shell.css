@@ -46,11 +46,13 @@ html { background: #050f22; }
   .kiosk #kDay b { display: none; }
   .kiosk #kDay span { padding: 0 .6875rem; }
 }
-@media (min-width: 1101px) and (max-width: 1439px) and (orientation: landscape) {
+@media (min-width: 1101px) and (max-width: 1699px) and (orientation: landscape) {
   .topbar .ps-out { padding: 0 .75rem; }
-  .topbar .ps-num { min-width: 2.75rem; padding: 0 .5rem; }
+  .topbar .ps-num { min-width: 2.5rem; padding: 0 .375rem; }
+  .topbar .ps-links { gap: .125rem; }
+  .kiosk #kDay span { padding: 0 .5625rem; }
 }
-@media (max-width: 940px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
+@media (max-width: 1439px) and (orientation: landscape), (max-width: 940px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .topbar:has(> #kDay:not([hidden])) .brand { display: none; }
 }
 /* the hint gets two lines where one would slide under the list of places */

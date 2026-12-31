@@ -49,5 +49,22 @@ export default {
         { room: 'g-auditorium', img: 'room-it-park-02-auditorium', wide: true, alt: 'Auditorium stage with a large white screen' },
       ],
     },
+    {
+      slug: 'it-park-03',
+      label: 'IT Park 03',
+      short: 'Zaitoon Ashraf',
+      name: 'Zaitoon Ashraf IT Park',
+      place: 'Karachi, Pakistan',
+      text: 'Three floors behind a wide glass front: a prayer hall at street level, an open bootcamp area around a lounge tree, and a large lab with its own play area. The building overview opens any floor in 3D.',
+      local: '../ZAITOON ASHRAF IT PARK/docs',
+      repo: 'AbdulRehman2104/zaitoon-ashraf-tour',
+      web: 'docs',
+      rooms: [
+        { room: '1f-tree-lounge', img: 'room-it-park-03-tree-lounge', alt: 'Lounge with a round sofa built around a green tree, under white ceiling slats' },
+        { room: '2f-lab-back', img: 'room-it-park-03-lab', alt: 'Large lab with rows of seats facing two white screens' },
+        { room: '1f-conference', img: 'room-it-park-03-conference', alt: 'Conference room with a lit world map on a dark wooden wall' },
+        { room: '2f-play', img: 'room-it-park-03-play-area', alt: 'Play area with a round orange seat in the wall under the hanging letters PLAY' },
+      ],
+    },
   ],
 };
