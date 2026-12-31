@@ -22,16 +22,14 @@ export function withPicture(js, slug) {
   const eye = [p.at[0] + p.away * (s - u * c), p.foot / p.lens * p.away, p.at[1] + p.away * (c + u * s)];      // the eye that saw the picture
   const [x0, x1, z1, top] = p.box, zf = p.at[1];
   const edges = [[x0, 0, zf], [x0, top, zf], [x1, 0, zf], [x1, top, zf], [x1, 0, z1], [x1, top, z1]];
-  js = swap(js, 'dist = 16.5, f = 1', `dist = ${Math.hypot(eye[0], eye[2]).toFixed(2)}, f = 1`);
+  js = swap(js, 'dist = 23, f = 1', `dist = ${Math.hypot(eye[0], eye[2]).toFixed(2)}, f = 1`);
   js = swap(js, 'if (f >= 1.25) break;', 'break;');
-  js = swap(js, 'EYE = 2.6, EDGES = [];', `EYE = ${p.eye}, EDGES = [];`);
+  js = swap(js, 'CY = 5.0, CZ = 0, EYE = 1.3,', `CY = 4.3, CZ = 0, EYE = ${p.eye},`);
   js = swap(js, 'function fit() {', `EDGES = ${JSON.stringify(edges)};\n    function fit() {`);
-  // nothing in front of the picture: no annex, no visitors, no plants, no cars, no lamp post on the right
-  js = swap(js, 'm.K = 11; m.box(XR, 0, -2.0, 7.35, 2.28, 4.30, PLASTER, .18, 0);', 'if (0) { m.K = 11; m.box(XR, 0, -2.0, 7.35, 2.28, 4.30, PLASTER, .18, 0); }');
-  js = swap(js, 'm.box(XR, 2.28, -2.05, 7.41, 2.40, 4.36, PLASTER, 1.1, 0); m.K = 0; m.box(6.28, .10, 4.30, 6.96, 1.60, 4.33, DARKWOOD, 0, 0); m.box(6.24, 1.60, 4.30, 7.0, 1.64, 4.34, STEEL);', '');
-  js = swap(js, '[[-10.0, 9.8, 1], [10.4, 9.6, -1]].forEach(function (q) { m.K = 0; m.cyl(q[0], q[1], 0, 6.2', '[[-10.0, 9.8, 1]].forEach(function (q) { m.K = 0; m.cyl(q[0], q[1], 0, 6.2');
-  js = swap(js, 'car(m, -8.6, 7.6, 2.72, [.45, .47, .50]); yield; car(m, 8.8, 7.9, 2.35, [.012, .013, .017]); yield; car(m, -14.6, 12.6, 1.57, [.42, .45, .49]); yield; car(m, 15.0, 13.4, -1.57, [.30, .045, .035]); yield;', '');
-  js = swap(js, 'person(m, 4.45, 5.55, POD, .9); person(m, -1.8, 7.1, 0, .9); person(m, 2.2, 7.7, 0, .9); person(m, 2.7, 7.5, 0, .86); person(m, -4.9, 6.9, 0, .9); person(m, 6.6, 8.2, 0, .88);', '');
+  // nothing in front of the picture: no visitors, no plants, no cars, no lamp post on the right
+  js = swap(js, '[[-10.0, 9.8, 1], [13.4, 9.6, -1]].forEach(function (q) { m.K = 0; m.cyl(q[0], q[1], 0, 6.2', '[[-10.0, 9.8, 1]].forEach(function (q) { m.K = 0; m.cyl(q[0], q[1], 0, 6.2');
+  js = swap(js, 'car(m, -8.6, 7.6, 2.72, [.45, .47, .50]); yield; car(m, 12.2, 7.4, 2.35, [.012, .013, .017]); yield; car(m, -14.6, 12.6, 1.57, [.42, .45, .49]); yield; car(m, 15.0, 13.4, -1.57, [.30, .045, .035]); yield;', '');
+  js = swap(js, 'person(m, -1.75, 5.05, POD, .9); person(m, 2.2, 7.7, 0, .9); person(m, 2.7, 7.5, 0, .86); person(m, -5.4, 7.6, 0, .9);', '');
   js = swap(js, '[[yard, 0], [greens(), 2]]', '[[yard, 0]]');
   js = swap(js, 'var all = parts.concat(lids, around).filter(function (q) { return !(day', 'var all = around.filter(function (q) { return !q.night && !(day');
   js = swap(js, 'gl.uniform1f(u.bloom, day ? .22 : 1);', 'gl.uniform1f(u.bloom, .16);');            // the lamps in the picture already have their glow
