@@ -46,6 +46,7 @@ src/ (homepage, layer) ──────┘                     ├── it-pa
 - **Texts, names, rooms on the homepage, address:** `parks.config.mjs`. Numbers such as "56 places" are read from the tours.
 - **A tour:** change it in its own project as always, run its `node build-web.mjs` and push it. The website takes the new version over by itself, usually within half an hour ([DEPLOY.md](DEPLOY.md)). For the local preview: `npm run build` here.
 - **A building in a tour looks different now:** also run `npm run visuals` before the build.
+- **Zaitoon Ashraf on the homepage** is made from a given picture of the building, not from the tour's 3D model: `tools/pictures/it-park-03.webp` (cut out, transparent background). `tools/picture.mjs` lays it over two walls in the same evening scene as the other parks. For a new picture, replace the file, set its lines in `tools/picture.mjs` and run `npm run visuals it-park-03`.
 - **One more park:** add it in `parks.config.mjs`, its camera in `SHOTS` in `tools/visuals.mjs`, run `npm run visuals it-park-04`, put its room pictures into `src/img`, and give its card a place in the grid (`.cards` in `src/css/portal.css`).
 - **Design of the homepage:** `src/css/portal.css`, `src/js/portal.js`, `src/pages.mjs`.
 

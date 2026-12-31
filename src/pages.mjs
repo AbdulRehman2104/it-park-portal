@@ -71,7 +71,7 @@ export function home(c, parks, v, ahead) {
       </div>
       <div class="cards">
         ${parks.map(p => `<article class="card" data-park="${p.slug}" data-turn="assets/img/${p.slug}-turn/" data-frames="23" data-ahead="${esc(ahead(p).join(' '))}">
-          <div class="card-media"><img src="assets/img/${p.slug}-turn/11.webp" alt="3D model of ${esc(p.name)} at dusk" loading="lazy" decoding="async"><canvas aria-hidden="true"></canvas></div>
+          <div class="card-media"><img src="assets/img/${p.slug}-turn/11.webp" alt="${esc(p.name)} at dusk" loading="lazy" decoding="async"><canvas aria-hidden="true"></canvas></div>
           <a class="card-hit" href="${p.slug}/" tabindex="-1" aria-hidden="true"></a>
           <span class="card-num" aria-hidden="true">${num(p)}</span>
           <span class="card-tip" aria-hidden="true">Move across to turn the building</span>
