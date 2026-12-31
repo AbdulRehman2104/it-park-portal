@@ -22,6 +22,14 @@
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
   matchMedia('(min-width: 761px)').addEventListener('change', function (e) { if (e.matches && !menu.hidden) setMenu(false); });
 
+  /* ---------- the opening plays when the page is really on the screen, not while the browser is still making its first picture ---------- */
+  (function () {
+    var go = function () { requestAnimationFrame(function () { document.documentElement.classList.remove('held'); }); };
+    if (performance.getEntriesByType && performance.getEntriesByType('paint').length) go();
+    else try { new PerformanceObserver(function (l, o) { o.disconnect(); go(); }).observe({ type: 'paint', buffered: true }); } catch (e) { go(); }
+    addEventListener('load', function () { setTimeout(go, 1500); });                                             // a browser that does not tell
+  })();
+
   /* ---------- hero: the two buildings take turns ---------- */
   (function () {
     var scenes = $$('.hero-scene'), tabs = $$('#scenes button:not(.scenes-stop)'), stop = $('#heroStop');
@@ -56,8 +64,7 @@
         var v = i === now ? video(i) : s.film;
         if (!v) return;
         if (i === now && going) { var p = v.play(); if (p) p.catch(function () {}); }
-        else if (i !== now) setTimeout(function () { if (i !== now) v.pause(); }, 1800);
-        else v.pause();
+        else v.pause();                                                                                          // the film that goes stands still while it fades: two at once are too much for many computers
       });
     }
     function show(i) {
@@ -77,6 +84,10 @@
   })();
 
   /* ---------- cards: moving across a card turns the building ---------- */
+  var keep = matchMedia('(hover: hover)').matches && !!window.createImageBitmap && !!window.fetch;                    // phones have less memory: they unpack a picture when it is needed
+  var scrolled = 0;
+  addEventListener('scroll', function () { scrolled = performance.now(); }, { passive: true });
+  function still() { return new Promise(function (ok) { (function look() { var t = 250 - (performance.now() - scrolled); if (t <= 0 || !scrolled) ok(); else setTimeout(look, t); })(); }); }
   $$('.card').forEach(function (card) {
     var N = +card.dataset.frames, mid = (N - 1) / 2, frames = [], ready = false, canvas = $('canvas', card), g = canvas.getContext('2d');
     var pos = mid, goal = mid, moving = false, drawn = -1, mouse = false;
@@ -86,6 +97,11 @@
       function next() {
         var i = order.shift();
         if (i == null) return;
+        if (keep) {                                                                                               // unpacked once, in the background and never while the page is being scrolled
+          fetch(card.dataset.turn + (i < 10 ? '0' : '') + i + '.webp').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return still().then(function () { return createImageBitmap(b); }); })
+            .then(function (b) { frames[i] = b; if (!--left) begin(); next(); }, next);
+          return;
+        }
         var im = new Image();
         im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () { frames[i] = im; if (!--left) begin(); next(); }); };
         im.onerror = next;                                                                                      // one missing: the building simply stays still
@@ -94,7 +110,7 @@
       next(); next(); next(); next();
     }
     function begin() {
-      ready = true; canvas.width = frames[0].naturalWidth; canvas.height = frames[0].naturalHeight;
+      ready = true; canvas.width = frames[0].naturalWidth || frames[0].width; canvas.height = frames[0].naturalHeight || frames[0].height;
       draw(); canvas.classList.add('ready'); card.classList.add('turns'); go();
     }
     function draw() {

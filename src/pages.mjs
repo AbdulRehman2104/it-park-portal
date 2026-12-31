@@ -30,7 +30,7 @@ export function home(c, parks, v, ahead) {
   <link rel="icon" href="${ICON}">
   <link rel="preload" href="assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/dm-sans.woff" as="font" type="font/woff" crossorigin>
-  <script>document.documentElement.classList.add('js')${old ? `;if(${JSON.stringify(old.ids)}.indexOf(location.hash.slice(1))>=0)location.replace('${old.slug}/'+location.search+location.hash)` : ''}</script>
+  <script>document.documentElement.classList.add('js','held')${old ? `;if(${JSON.stringify(old.ids)}.indexOf(location.hash.slice(1))>=0)location.replace('${old.slug}/'+location.search+location.hash)` : ''}</script>
   <link rel="stylesheet" href="assets/css/portal.css${v.css}">
   <script src="assets/js/portal.js${v.js}" defer></script>
 </head>
