@@ -11,7 +11,7 @@ const site = c => c.url.replace(/\/+$/, '');
 export function home(c, parks, v, ahead) {
   const old = parks.find(p => p.slug === c.oldLinks);
   const desc = `${c.subtitle} Walk through ${list(parks.map(p => p.name))} in 3D and 360°.`;
-  const nav = `<a href="#top" aria-current="page">Home</a>${parks.map(p => `<a href="${p.slug}/" data-park="${p.slug}" title="${esc(p.name)}">${esc(p.label)}</a>`).join('')}`;
+  const nav = name => `<a href="#top" aria-current="page">Home</a>${parks.map(p => `<a href="${p.slug}/" data-park="${p.slug}" title="${esc(p.name)}">${esc(p[name])}</a>`).join('')}`;      // name: 'short' where there is little room, else 'name'
   const picture = (p, first) => `<picture><source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/img/${p.slug}-tall.webp"><img src="assets/img/${p.slug}-hero.webp" alt="" width="1920" height="1080"${first ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></picture>`;
 
   return `<!DOCTYPE html>
@@ -41,10 +41,10 @@ export function home(c, parks, v, ahead) {
 
   <header class="bar" id="bar">
     <a class="bar-logo" href="#top" aria-label="Saylani IT, home"><img src="assets/img/logo-saylani-it.png" alt="Saylani IT Training" width="908" height="204"></a>
-    <nav class="bar-nav" aria-label="Main">${nav}</nav>
+    <nav class="bar-nav" aria-label="Main">${nav('short')}</nav>
     <button class="bar-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">${svg(I.menu, ' class="i-open"')}${svg(I.close, ' class="i-close"')}</button>
   </header>
-  <nav class="menu" id="menu" aria-label="Main" hidden>${nav}</nav>
+  <nav class="menu" id="menu" aria-label="Main" hidden>${nav('name')}</nav>
 
   <main>
     <section class="hero" id="hero" aria-label="Introduction">
@@ -106,7 +106,7 @@ export function home(c, parks, v, ahead) {
 
   <footer class="foot">
     <img src="assets/img/logo-saylani-it.png" alt="Saylani IT Training" width="908" height="204" loading="lazy">
-    <nav aria-label="Footer">${nav.replace(' aria-current="page"', '')}</nav>
+    <nav aria-label="Footer">${nav('name').replace(' aria-current="page"', '')}</nav>
   </footer>
 </body>
 </html>
