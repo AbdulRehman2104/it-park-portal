@@ -25,7 +25,7 @@
   /* ---------- hero: the two buildings take turns ---------- */
   (function () {
     var scenes = $$('.hero-scene'), tabs = $$('#scenes button:not(.scenes-stop)'), stop = $('#heroStop');
-    var TURN = 11000, now = 0, gone = 0, last = 0, seen = true, paused = calm;
+    var TURN = 11000, now = 0, seen = true, paused = calm, clock = null, soon = 0, begun = false;
     var film = !calm && !thrifty && matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;             // phones keep the pictures
     function video(i) {
       var s = scenes[i];
@@ -37,37 +37,42 @@
       v.src = s.dataset.video; s.appendChild(v);
       return v;
     }
+    // The line under the name is the clock. The browser moves it by itself, so the page has nothing to calculate while it stands still
+    function wind() {
+      var line = $('i', tabs[now]);
+      if (clock) clock.cancel();
+      clock = line.animate ? line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], TURN) : null;
+      if (clock) clock.onfinish = function () { show((now + 1) % scenes.length); };
+    }
     function run() {
+      if (!begun) return;
+      var going = seen && !paused && !document.hidden;
+      clearTimeout(soon);
+      if (clock && going) {
+        clock.play();
+        soon = setTimeout(function () { video((now + 1) % scenes.length); }, Math.max(0, TURN * .55 - (clock.currentTime || 0)));      // the next film is fetched while this one plays
+      } else if (clock) clock.pause();
       scenes.forEach(function (s, i) {
         var v = i === now ? video(i) : s.film;
         if (!v) return;
-        if (i === now && seen && !paused && !document.hidden) { var p = v.play(); if (p) p.catch(function () {}); }
+        if (i === now && going) { var p = v.play(); if (p) p.catch(function () {}); }
         else if (i !== now) setTimeout(function () { if (i !== now) v.pause(); }, 1800);
         else v.pause();
       });
     }
     function show(i) {
-      now = i; gone = 0;
+      now = i;
       scenes.forEach(function (s, n) { s.classList.toggle('on', n === i); });
-      tabs.forEach(function (t, n) { t.setAttribute('aria-pressed', n === i); $('i', t).style.transform = ''; });
+      tabs.forEach(function (t, n) { t.setAttribute('aria-pressed', n === i); });
       if (scenes[i].film) try { scenes[i].film.currentTime = 0; } catch (e) { /* not loaded yet */ }
-      run();
-    }
-    function tick(t) {
-      requestAnimationFrame(tick);
-      var dt = Math.min(100, t - last); last = t;
-      if (paused || !seen || document.hidden) return;
-      gone += dt;
-      $('i', tabs[now]).style.transform = 'scaleX(' + Math.min(1, gone / TURN) + ')';
-      if (gone > TURN * .55) video((now + 1) % scenes.length);                                                       // the next film is fetched while this one plays
-      if (gone >= TURN) show((now + 1) % scenes.length);
+      wind(); run();
     }
     function setPaused(p) { paused = p; stop.setAttribute('aria-pressed', p); stop.setAttribute('aria-label', p ? 'Play the background' : 'Pause the background'); run(); }
     tabs.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
     stop.addEventListener('click', function () { setPaused(!paused); });
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(); }, { threshold: .05 }).observe($('#hero'));
     document.addEventListener('visibilitychange', run);
-    function begin() { setPaused(paused); requestAnimationFrame(function (t) { last = t; tick(t); }); }
+    function begin() { begun = true; wind(); setPaused(paused); }
     if (document.readyState === 'complete') begin(); else addEventListener('load', begin);                              // the page first, then the film
   })();
 

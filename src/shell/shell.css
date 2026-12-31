@@ -13,7 +13,9 @@ html { background: #050f22; }
 .ps-label { font-size: clamp(17px, 1.5vw, 22px); color: #dbe6f7; }
 .ps-name { margin-top: 6px; text-wrap: balance; font: 800 clamp(42px, 7vw, 116px)/.98 PD, PS, system-ui, sans-serif; letter-spacing: -.035em; }
 .ps-run { margin-top: clamp(24px, 5vh, 52px); }
-.ps-line { height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.ps-line { position: relative; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.ps-line::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 22%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); animation: ps-glow 1.9s linear infinite; }      /* keeps moving while the computer is busy with the building */
+@keyframes ps-glow { from { transform: translateX(-100%); } to { transform: translateX(455%); } }
 .ps-line i { display: block; height: 100%; border-radius: 3px; background: #7db2ff; transform: scaleX(0); transform-origin: left; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
 .ps-state { display: flex; justify-content: space-between; gap: 20px; margin-top: 14px; color: #d3e0f5; }
 .ps-state b { color: #f2f5f8; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -22,6 +24,8 @@ html { background: #050f22; }
 .ps-fail p { margin: 0 0 18px; max-width: 36em; font-size: 18px; }
 .ps-fail button, .ps-fail a { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; margin: 0 10px 10px 0; padding: 0 22px; border: 1px solid rgba(255, 255, 255, .26); border-radius: 17px; background: rgba(9, 34, 82, .7); color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .ps-fail button { background: #1c6be0; }
+.tv-error .ps-again { display: block; min-height: 3rem; margin: 1rem auto 0; padding: 0 1.5rem; border: 1px solid rgba(255, 255, 255, .28); border-radius: .9375rem; background: #1c6be0; color: #fff; font: 600 1rem/1 var(--font); cursor: pointer; }
+.tv-error .ps-again:focus-visible { outline: 3px solid #7db2ff; outline-offset: 2px; }
 .ps-load a:focus-visible, .ps-load button:focus-visible, .ps-nav a:focus-visible, .ps-nav button:focus-visible { outline: 3px solid #7db2ff; outline-offset: 2px; }
 
 /* ---------- the way back: one more piece of the tour's own glass, next to its buttons at the top right ---------- */
@@ -36,14 +40,54 @@ html { background: #050f22; }
 .k-lite .ps-links, .k-lite .ps-toggle { background: rgba(10, 32, 74, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .k-home .ps-link { height: 2.75rem; }
 .k-home .ps-num { min-width: 2.75rem; }
+/* Naya Nazimabad has a day/night switch outside. It stands with these buttons; beside the open bar it shows only its two signs, so the logo and the name of the place stay free */
+#kDay:not([hidden]) ~ .ps-nav { margin-left: 0; }
+@media (min-width: 1101px) and (orientation: landscape), (min-width: 861px) and (orientation: portrait) {
+  .kiosk #kDay b { display: none; }
+  .kiosk #kDay span { padding: 0 .6875rem; }
+}
+@media (min-width: 1101px) and (max-width: 1439px) and (orientation: landscape) {
+  .topbar .ps-out { padding: 0 .75rem; }
+  .topbar .ps-num { min-width: 2.75rem; padding: 0 .5rem; }
+}
+@media (max-width: 940px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
+  .topbar:has(> #kDay:not([hidden])) .brand { display: none; }
+}
+/* the hint gets two lines where one would slide under the list of places */
+@media (max-width: 1180px) and (orientation: landscape) {
+  body.kiosk .hint { width: max-content; max-width: min(23rem, 86vw); white-space: normal; text-align: center; }
+}
+/* phones held sideways: between the name of the place and the floors */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.kiosk .hint { top: calc(50% + 2.625rem); max-width: 19rem; padding: .625rem 1.125rem; font-size: 1rem; line-height: 1.4; }
+}
+/* which part of the screen the arrow keys turn; only shown to people who use the keyboard */
+#panorama { outline: none; }
+#panorama:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 9; border: 3px solid rgba(242, 245, 248, .85); pointer-events: none; }
+/* small tablets held sideways: the name of the place stands in a second row there, the list of places begins below it */
+@media (max-width: 1000px) and (orientation: landscape) {
+  .kiosk:not(.k-small) .k-side { --top: calc(var(--pad) + 9.25rem + var(--safe-top)); }
+}
 /* not enough room for all of it: one button that opens the rest */
 @media (max-width: 1100px), (orientation: portrait) {
   .ps-toggle { display: grid; }
   .ps-links { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; display: none; background: rgba(10, 32, 74, .96); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ps-nav.open .ps-links { display: flex; }
+  .ps-nav { position: static; }                                              /* the list lines up with the edge of the screen, not with its button: phones are too narrow for that */
+  .topbar .ps-links { right: var(--pad); top: calc(var(--pad) + var(--safe-top) + 4.375rem); }
+  .topbar:has(> .ps-nav.open) { z-index: 14; }                               /* in front of the name of the place, which stands just below */
   .k-home .ps-link { height: 3.25rem; }
   .k-home .ps-toggle { width: 3rem; height: 3rem; }
   .k-home-top { position: relative; z-index: 5; }
+}
+/* phones: with the day/night switch the first row is full, so this button stands in the second one, beside the name of the place */
+@media (max-width: 640px) {
+  #kDay:not([hidden]) ~ .ps-nav { position: absolute; right: var(--pad); top: calc(var(--pad) + var(--safe-top) + 4.8125rem); }
+  #kDay:not([hidden]) ~ .ps-nav .ps-links { right: 0; top: calc(100% + .5rem); }
+  .kiosk:has(#kDay:not([hidden])) #chipPark, .kiosk:has(#kDay:not([hidden])) #chipScene { max-width: calc(100vw - 2 * var(--pad) - 6.875rem); }
+}
+@media (max-width: 370px) {
+  .topbar:has(> #kDay:not([hidden])) .k-homebtn { width: 3.5rem; padding: 0; justify-content: center; font-size: 0; gap: 0; }
 }
 /* phones show the time themselves: next to a day/night switch there is no room for the tour's clock */
 @media (max-width: 480px) {
@@ -61,5 +105,6 @@ html { background: #050f22; }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   .ps-stage img { animation: none; }
+  .ps-line::after { display: none; }
   .ps-load, .ps-line i { transition-duration: .01s; }
 }
