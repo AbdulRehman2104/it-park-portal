@@ -33,7 +33,7 @@
   /* ---------- hero: the two buildings take turns ---------- */
   (function () {
     var scenes = $$('.hero-scene'), tabs = $$('#scenes button:not(.scenes-stop)'), stop = $('#heroStop');
-    var TURN = 11000, now = 0, seen = true, paused = calm, clock = null, soon = 0, begun = false;
+    var TURN = 11000, now = 0, seen = true, paused = calm, clock = null, soon = 0, begun = false, chosen = false, due = false;
     var film = !calm && !thrifty && matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;             // phones keep the pictures
     function video(i) {
       var s = scenes[i];
@@ -41,9 +41,20 @@
       var v = s.film = document.createElement('video');
       v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.tabIndex = -1;
       v.addEventListener('playing', function () { v.classList.add('ready'); });
-      v.addEventListener('error', function () { v.remove(); });                                                   // the picture behind it stays
-      v.src = s.dataset.video; s.appendChild(v);
+      v.addEventListener('error', function () { v.rests = true; v.remove(); roll(); });                           // the picture behind it stays
+      v.addEventListener('suspend', function () { v.rests = true; roll(); });                                     // the browser has fetched all it wants
+      v.addEventListener('stalled', function () { if (there(v) < 1) { v.rests = true; roll(); } });               // it fetches nothing before the film is asked to play
+      v.addEventListener('waiting', function () { if (!whole(v)) { v.caught = true; v.pause(); } });              // the line became slower: it stops once, not again and again
+      v.addEventListener('progress', roll); v.addEventListener('canplaythrough', roll);
+      v.since = performance.now(); v.src = s.dataset.video; s.appendChild(v);
       return v;
+    }
+    // On a slow line a film would stop again and again while it loads. So its picture stays until so much of it is there that it can run to its end
+    function there(v) { return v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0; }
+    function whole(v) { return v.rests || there(v) > v.duration - .3 || !v.buffered.length && v.readyState > 3; }       // the last one: a Safari that does not tell how much is there, only that it may begin
+    function enough(v) {
+      var got = there(v), rest = (v.duration - got) * (performance.now() - v.since) / 1000 / got;                // seconds until all of it is there
+      return whole(v) || !v.caught && v.readyState > 2 && got > 2 && rest * 1.5 < v.duration - v.currentTime;
     }
     // The line under the name is the clock. The browser moves it by itself, so the page has nothing to calculate while it stands still
     function wind() {
@@ -54,28 +65,34 @@
     }
     function run() {
       if (!begun) return;
-      var going = seen && !paused && !document.hidden;
       clearTimeout(soon);
-      if (clock && going) {
+      if (clock && going()) {
         clock.play();
-        soon = setTimeout(function () { video((now + 1) % scenes.length); }, Math.max(0, TURN * .55 - (clock.currentTime || 0)));      // the next film is fetched while this one plays
+        soon = setTimeout(function () { due = true; roll(); }, Math.max(0, TURN * .55 - (clock.currentTime || 0)));
       } else if (clock) clock.pause();
+      roll();
+    }
+    function going() { return seen && !paused && !document.hidden; }
+    function roll() {
+      var at = clock && clock.currentTime || 0, busy = scenes.some(function (s) { return s.film && !whole(s.film); });
+      if (!scenes[now].film) { if (chosen || !busy) video(now); }                                                 // one film after the other, they would only share the line. A chosen one does not wait
+      else if (!busy && due && going()) video((now + 1) % scenes.length);                                         // the next film is fetched while this one plays
       scenes.forEach(function (s, i) {
-        var v = i === now ? video(i) : s.film;
+        var v = s.film;
         if (!v) return;
-        if (i === now && going) { var p = v.play(); if (p) p.catch(function () {}); }
-        else v.pause();                                                                                          // the film that goes stands still while it fades: two at once are too much for many computers
+        if (i !== now || !going()) v.pause();                                                                    // the film that goes stands still while it fades: two at once are too much for many computers
+        else if (v.paused && enough(v) && (v.currentTime || TURN - at > 3000)) { var p = v.play(); if (p) p.catch(function () {}); }      // not for the last moments of its turn
       });
     }
-    function show(i) {
-      now = i;
+    function show(i, byHand) {
+      now = i; chosen = !!byHand; due = false;
       scenes.forEach(function (s, n) { s.classList.toggle('on', n === i); });
       tabs.forEach(function (t, n) { t.setAttribute('aria-pressed', n === i); });
       if (scenes[i].film) try { scenes[i].film.currentTime = 0; } catch (e) { /* not loaded yet */ }
       wind(); run();
     }
     function setPaused(p) { paused = p; stop.setAttribute('aria-pressed', p); stop.setAttribute('aria-label', p ? 'Play the background' : 'Pause the background'); run(); }
-    tabs.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
+    tabs.forEach(function (t, i) { t.addEventListener('click', function () { show(i, true); }); });
     stop.addEventListener('click', function () { setPaused(!paused); });
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(); }, { threshold: .05 }).observe($('#hero'));
     document.addEventListener('visibilitychange', run);
