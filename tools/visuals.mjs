@@ -2,6 +2,7 @@
 // (park 03: from a given picture of the building, see tools/picture.mjs).
 // Needed only when a building changed in its tour.   Usage:  npm run visuals            (all parks)
 //                                                            npm run visuals it-park-02 (one of them)
+//                                                            npm run visuals films      (only the films, the pictures stay)
 // Uses the Chrome that is installed on this computer. The tour projects are only read.
 import http from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, readFile, existsSync } from 'node:fs';
@@ -22,7 +23,8 @@ const SHOTS = {
   'it-park-03': { yaw: 31, swing: 11, lift: 0, step: .65, hero: { x: .72, y: .44, w: .5, h: .72 }, tall: { x: .497, y: .37, w: .755, h: .44 }, card: { size: [1840, 920], out: [1600, 800], yaw: 31, stage: { x: .71, y: .46, w: .46, h: .78 } } },
 };
 for (const s of Object.values(SHOTS)) { s.swing ??= 20; s.lift ??= 3; s.step ??= 2; }
-const only = process.argv.slice(2), parks = config.parks.filter(p => SHOTS[p.slug] && (!only.length || only.includes(p.slug)));
+const FILM = 2400000;                                       // bits per second: 3.3 MB a film. Measured on 2027-01-01: 4200000 (5.8 MB) stops while it loads on an ordinary line, below 2000000 the bricks blur
+const films = process.argv.includes('films'), only = process.argv.slice(2).filter(a => a !== 'films'), parks = config.parks.filter(p => SHOTS[p.slug] && (!only.length || only.includes(p.slug)));
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && existsSync(p));
 if (!CHROME) throw new Error('Google Chrome was not found. Set CHROME to its path.');
 
@@ -74,13 +76,13 @@ const save = (file, b64) => writeFileSync(img(file), Buffer.from(b64, 'base64'))
 
 async function wide(slug, s) {                              // the hero: one picture and a film of 11 seconds that ends where it began
   const page = await studio(slug, [1920, 1080]);
-  save(`${slug}-hero.webp`, await page.evaluate((y, st) => snap(y, st, [1920, 1080], 'image/webp', .8), s.yaw - s.swing / 2, s.hero));
-  if (slug === 'it-park-02') save('share.jpg', await page.evaluate((y, st) => snap(y, st, [1200, 630], 'image/jpeg', .84, [272, 0, 1620, 850]), s.yaw - s.swing / 2, s.hero));
-  save(`${slug}-hero.mp4`, await page.evaluate(async (from, swing, lift, stage) => {
+  if (!films) save(`${slug}-hero.webp`, await page.evaluate((y, st) => snap(y, st, [1920, 1080], 'image/webp', .8), s.yaw - s.swing / 2, s.hero));
+  if (!films && slug === 'it-park-02') save('share.jpg', await page.evaluate((y, st) => snap(y, st, [1200, 630], 'image/jpeg', .84, [272, 0, 1620, 850]), s.yaw - s.swing / 2, s.hero));
+  save(`${slug}-hero.mp4`, await page.evaluate(async (from, swing, lift, stage, bitrate) => {
     const { Muxer, ArrayBufferTarget } = await import('/muxer.mjs'), N = 264, fps = 24, c = document.getElementById('c');
     const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: 1920, height: 1080, frameRate: fps }, fastStart: 'in-memory' });
     let wrong = null; const enc = new VideoEncoder({ output: (a, m) => mux.addVideoChunk(a, m), error: e => { wrong = e; } });
-    enc.configure({ codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 4200000, framerate: fps, latencyMode: 'quality' });
+    enc.configure({ codec: 'avc1.640028', width: 1920, height: 1080, bitrate, framerate: fps, latencyMode: 'quality' });
     for (let i = 0; i < N && !wrong; i++) {
       const e = (1 - Math.cos(i / N * 2 * Math.PI)) / 2; B.shot(from + swing * e, lift * e, stage);
       const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % 66 === 0 }); f.close();
@@ -90,8 +92,8 @@ async function wide(slug, s) {                              // the hero: one pic
     await enc.flush(); mux.finalize();
     const u = new Uint8Array(mux.target.buffer); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
     return btoa(t);
-  }, s.yaw - s.swing / 2, s.swing, s.lift, s.hero));
-  await page.close(); console.log(`${slug}: hero picture and film`);
+  }, s.yaw - s.swing / 2, s.swing, s.lift, s.hero, FILM));
+  await page.close(); console.log(`${slug}: ${films ? 'film' : 'hero picture and film'}`);
 }
 async function rest(slug, s) {                              // the phone picture, and the 23 pictures of the turning card
   let page = await studio(slug, [1080, 1920]);
@@ -100,5 +102,5 @@ async function rest(slug, s) {                              // the phone picture
   for (let i = 0; i < 23; i++) save(`${slug}-turn/${String(i).padStart(2, '0')}.webp`, await page.evaluate((y, st, o) => snap(y, st, o, 'image/webp', .66), s.card.yaw + (i - 11) * s.step, s.card.stage, s.card.out));
   await page.close(); console.log(`${slug}: phone picture and turning card`);
 }
-try { for (const p of parks) await Promise.all([wide(p.slug, SHOTS[p.slug]), rest(p.slug, SHOTS[p.slug])]); console.log('Now run  npm run build'); }
+try { for (const p of parks) await Promise.all([wide(p.slug, SHOTS[p.slug]), films || rest(p.slug, SHOTS[p.slug])]); console.log('Now run  npm run build'); }
 finally { await browser.close(); server.close(); }
